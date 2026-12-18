@@ -1,8 +1,8 @@
 # 📝 Longest Consecutive Sequence (LeetCode)
 
-🔗 [Problem Link](https://leetcode.com/problems/longest-consecutive-sequence)
+🔗 [Problem Link](https://leetcode.com/problems/longest-consecutive-sequence/)
 
-![Difficulty](https://img.shields.io/badge/Difficulty-Medium-orange) ![Language](https://img.shields.io/badge/Language-C-blue)
+![Difficulty](https://img.shields.io/badge/Difficulty-Medium-orange) ![Language](https://img.shields.io/badge/Language-Java-blue)
 
 ### 💡 Tags
 Array, Hash Table, Union-Find
@@ -19,7 +19,7 @@ Given an unsorted array of integers  `nums` , return  *the length of the longest
 
 You must write an algorithm that runs in  `O(n)`  time.
 
-OriginalC **Example 1:**
+OriginalJava **Example 1:**
 
 ```
 Input: nums = [100,4,200,1,3,2]
