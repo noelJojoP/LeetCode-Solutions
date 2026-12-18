@@ -3,36 +3,35 @@ typedef struct {
     bool occupied;
 } HashSlot;
 
-/* Simple hash function that handles negative numbers safely */
-static unsigned int hash_int(int key, unsigned int capacity) {
-    unsigned int u = (unsigned int)key;
-    u ^= u >> 16;
-    u *= 0x7feb352dU;
-    u ^= u >> 15;
-    u *= 0x846ca68bU;
-    u ^= u >> 16;
-    return u & (capacity - 1);
+static uint32_t hash_int(int key, uint32_t mask) {
+    uint64_t x = (uint64_t)(uint32_t)key;
+    x ^= x >> 30;
+    x *= 0xbf58476d1ce4e5b9ULL;
+    x ^= x >> 27;
+    x *= 0x94d049bb133111ebULL;
+    x ^= x >> 31;
+    return (uint32_t)(x & (uint64_t)mask);
 }
 
-static void insert_key(HashSlot* table, unsigned int capacity, int key) {
-    unsigned int idx = hash_int(key, capacity);
+static void insert_key(HashSlot* table, uint32_t mask, int key) {
+    uint32_t idx = hash_int(key, mask);
     while (table[idx].occupied) {
         if (table[idx].key == key) {
-            return; /* Already present (skip duplicate) */
+            return;
         }
-        idx = (idx + 1) & (capacity - 1);
+        idx = (idx + 1U) & mask;
     }
     table[idx].key = key;
     table[idx].occupied = true;
 }
 
-static bool contains_key(const HashSlot* table, unsigned int capacity, int key) {
-    unsigned int idx = hash_int(key, capacity);
+static bool contains_key(const HashSlot* table, uint32_t mask, int key) {
+    uint32_t idx = hash_int(key, mask);
     while (table[idx].occupied) {
         if (table[idx].key == key) {
             return true;
         }
-        idx = (idx + 1) & (capacity - 1);
+        idx = (idx + 1U) & mask;
     }
     return false;
 }
@@ -42,35 +41,39 @@ int longestConsecutive(int* nums, int numsSize) {
         return 0;
     }
 
-    /* Choose a power-of-two capacity at least 2x numsSize to keep load low */
-    unsigned int capacity = 16;
-    while (capacity < (unsigned int)numsSize * 2U) {
+    /* Power-of-two capacity >= 4 * numsSize keeps load factor <= 0.25 */
+    uint32_t capacity = 16U;
+    uint32_t target = (uint32_t)numsSize * 4U;
+    while (capacity < target) {
         capacity <<= 1;
     }
+    uint32_t mask = capacity - 1U;
 
     HashSlot* table = (HashSlot*)calloc(capacity, sizeof(HashSlot));
     if (!table) {
         return 0;
     }
 
-    /* Step 1: Put all numbers into the hash table */
     for (int i = 0; i < numsSize; i++) {
-        insert_key(table, capacity, nums[i]);
+        insert_key(table, mask, nums[i]);
     }
 
     int best = 0;
 
-    /* Step 2: Only start counting from the beginning of a sequence */
-    for (int i = 0; i < numsSize; i++) {
-        int current = nums[i];
+    for (uint32_t i = 0; i < capacity; i++) {
+        if (!table[i].occupied) {
+            continue;
+        }
 
-        /* If (current - 1) exists, 'current' is not the start of a sequence */
-        if (current != INT_MIN && contains_key(table, capacity, current - 1)) {
+        int current = table[i].key;
+
+        /* Only start counting if 'current' is the beginning of a sequence */
+        if (current != INT_MIN && contains_key(table, mask, current - 1)) {
             continue;
         }
 
         int length = 1;
-        while (current != INT_MAX && contains_key(table, capacity, current + 1)) {
+        while (current != INT_MAX && contains_key(table, mask, current + 1)) {
             current += 1;
             length += 1;
         }
