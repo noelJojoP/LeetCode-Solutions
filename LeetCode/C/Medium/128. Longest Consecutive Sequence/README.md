@@ -8,8 +8,8 @@
 Array, Hash Table, Union-Find
 
 ### 🚀 Performance
-- **Runtime:** 31 ms
-- **Memory:** 37.2 MB
+- **Runtime:** N/A
+- **Memory:** N/A
 
 ---
 

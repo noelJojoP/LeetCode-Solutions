@@ -1,88 +1,67 @@
+#include <stdlib.h>
+#include <stdbool.h>
+#include <limits.h>
+
 typedef struct {
-    int key;
-    bool occupied;
-} HashSlot;
+    int *keys;
+    bool *occupied;
+    int capacity;
+} HashSet;
 
-static uint32_t hash_int(int key, uint32_t mask) {
-    uint64_t x = (uint64_t)(uint32_t)key;
-    x ^= x >> 30;
-    x *= 0xbf58476d1ce4e5b9ULL;
-    x ^= x >> 27;
-    x *= 0x94d049bb133111ebULL;
-    x ^= x >> 31;
-    return (uint32_t)(x & (uint64_t)mask);
+HashSet* createSet(int size) {
+    HashSet *set = (HashSet*)malloc(sizeof(HashSet));
+    set->capacity = size * 2 + 1;
+    set->keys = (int*)malloc(sizeof(int) * set->capacity);
+    set->occupied = (bool*)calloc(set->capacity, sizeof(bool));
+    return set;
 }
 
-static void insert_key(HashSlot* table, uint32_t mask, int key) {
-    uint32_t idx = hash_int(key, mask);
-    while (table[idx].occupied) {
-        if (table[idx].key == key) {
-            return;
-        }
-        idx = (idx + 1U) & mask;
+unsigned int hash(int key, int capacity) {
+    return ((unsigned int)key) % (unsigned int)capacity;
+}
+
+void insert(HashSet *set, int key) {
+    unsigned int idx = hash(key, set->capacity);
+    while (set->occupied[idx]) {
+        if (set->keys[idx] == key) return;
+        idx = (idx + 1) % (unsigned int)set->capacity;
     }
-    table[idx].key = key;
-    table[idx].occupied = true;
+    set->keys[idx] = key;
+    set->occupied[idx] = true;
 }
 
-static bool contains_key(const HashSlot* table, uint32_t mask, int key) {
-    uint32_t idx = hash_int(key, mask);
-    while (table[idx].occupied) {
-        if (table[idx].key == key) {
-            return true;
-        }
-        idx = (idx + 1U) & mask;
+bool contains(HashSet *set, long long key) {
+    if (key < INT_MIN || key > INT_MAX) return false;
+    int ikey = (int)key;
+    unsigned int idx = hash(ikey, set->capacity);
+    while (set->occupied[idx]) {
+        if (set->keys[idx] == ikey) return true;
+        idx = (idx + 1) % (unsigned int)set->capacity;
     }
     return false;
 }
 
 int longestConsecutive(int* nums, int numsSize) {
-    if (numsSize <= 0) {
-        return 0;
-    }
+    if (numsSize == 0) return 0;
+    HashSet *set = createSet(numsSize);
+    for (int i = 0; i < numsSize; i++) insert(set, nums[i]);
 
-    /* Power-of-two capacity >= 4 * numsSize keeps load factor <= 0.25 */
-    uint32_t capacity = 16U;
-    uint32_t target = (uint32_t)numsSize * 4U;
-    while (capacity < target) {
-        capacity <<= 1;
-    }
-    uint32_t mask = capacity - 1U;
-
-    HashSlot* table = (HashSlot*)calloc(capacity, sizeof(HashSlot));
-    if (!table) {
-        return 0;
-    }
-
-    for (int i = 0; i < numsSize; i++) {
-        insert_key(table, mask, nums[i]);
-    }
-
-    int best = 0;
-
-    for (uint32_t i = 0; i < capacity; i++) {
-        if (!table[i].occupied) {
-            continue;
-        }
-
-        int current = table[i].key;
-
-        /* Only start counting if 'current' is the beginning of a sequence */
-        if (current != INT_MIN && contains_key(table, mask, current - 1)) {
-            continue;
-        }
-
-        int length = 1;
-        while (current != INT_MAX && contains_key(table, mask, current + 1)) {
-            current += 1;
-            length += 1;
-        }
-
-        if (length > best) {
-            best = length;
+    int longest = 0;
+    for (int i = 0; i < set->capacity; i++) {
+        if (!set->occupied[i]) continue;
+        int num = set->keys[i];
+        if (!contains(set, (long long)num - 1)) {
+            long long curr = num;
+            int streak = 1;
+            while (contains(set, curr + 1)) {
+                curr++;
+                streak++;
+            }
+            if (streak > longest) longest = streak;
         }
     }
-
-    free(table);
-    return best;
+    free(set->keys);
+    free(set->occupied);
+    free(set);
+    return longest;
 }
