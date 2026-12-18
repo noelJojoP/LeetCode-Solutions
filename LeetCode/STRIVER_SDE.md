@@ -29,7 +29,7 @@ Track your progress on the Striver's SDE Sheet top interview problems.
 - [ ] Unique Paths
 - [x] [Two Sum](./Python/Easy/1. Two Sum/)
 - [ ] 4Sum
-- [x] [Longest Consecutive Sequence](./C/Medium/128. Longest Consecutive Sequence/)
+- [x] [Longest Consecutive Sequence](./C/Medium/Longest Consecutive Sequence/)
 - [ ] Longest Substring Without Repeating Characters
 
 ### 📂 Linked List
