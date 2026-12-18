@@ -3,7 +3,7 @@
 Track your progress on the Striver's SDE Sheet top interview problems.
 
 ## Progress
-- **Completed:** 1 / 76 (1.3%)
+- **Completed:** 2 / 76 (2.6%)
 
 ---
 
@@ -29,7 +29,7 @@ Track your progress on the Striver's SDE Sheet top interview problems.
 - [ ] Unique Paths
 - [x] [Two Sum](./Python/Easy/1. Two Sum/)
 - [ ] 4Sum
-- [ ] Longest Consecutive Sequence
+- [x] [Longest Consecutive Sequence](./C/Medium/Longest Consecutive Sequence/)
 - [ ] Longest Substring Without Repeating Characters
 
 ### 📂 Linked List
