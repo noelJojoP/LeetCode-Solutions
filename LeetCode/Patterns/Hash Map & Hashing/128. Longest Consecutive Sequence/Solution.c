@@ -1,47 +1,85 @@
-// Comparator function required by qsort to sort integers in ascending order
-int compare(const void* a, const void* b) {
-    int int_a = *(const int*)a;
-    int int_b = *(const int*)b;
-    if (int_a < int_b) return -1;
-    if (int_a > int_b) return 1;
-    return 0;
+typedef struct {
+    int key;
+    bool occupied;
+} HashSlot;
+
+/* Simple hash function that handles negative numbers safely */
+static unsigned int hash_int(int key, unsigned int capacity) {
+    unsigned int u = (unsigned int)key;
+    u ^= u >> 16;
+    u *= 0x7feb352dU;
+    u ^= u >> 15;
+    u *= 0x846ca68bU;
+    u ^= u >> 16;
+    return u & (capacity - 1);
+}
+
+static void insert_key(HashSlot* table, unsigned int capacity, int key) {
+    unsigned int idx = hash_int(key, capacity);
+    while (table[idx].occupied) {
+        if (table[idx].key == key) {
+            return; /* Already present (skip duplicate) */
+        }
+        idx = (idx + 1) & (capacity - 1);
+    }
+    table[idx].key = key;
+    table[idx].occupied = true;
+}
+
+static bool contains_key(const HashSlot* table, unsigned int capacity, int key) {
+    unsigned int idx = hash_int(key, capacity);
+    while (table[idx].occupied) {
+        if (table[idx].key == key) {
+            return true;
+        }
+        idx = (idx + 1) & (capacity - 1);
+    }
+    return false;
 }
 
 int longestConsecutive(int* nums, int numsSize) {
-    // 1. Handle empty array edge case
-    if (numsSize == 0) {
+    if (numsSize <= 0) {
         return 0;
     }
 
-    // 2. Sort the array in ascending order
-    qsort(nums, numsSize, sizeof(int), compare);
+    /* Choose a power-of-two capacity at least 2x numsSize to keep load low */
+    unsigned int capacity = 16;
+    while (capacity < (unsigned int)numsSize * 2U) {
+        capacity <<= 1;
+    }
 
-    int longest = 1;
-    int currentStreak = 1;
+    HashSlot* table = (HashSlot*)calloc(capacity, sizeof(HashSlot));
+    if (!table) {
+        return 0;
+    }
 
-    // 3. Scan the sorted array to count consecutive elements
-    for (int i = 1; i < numsSize; i++) {
-        // Skip duplicate numbers (they don't extend or break the streak)
-        if (nums[i] == nums[i - 1]) {
+    /* Step 1: Put all numbers into the hash table */
+    for (int i = 0; i < numsSize; i++) {
+        insert_key(table, capacity, nums[i]);
+    }
+
+    int best = 0;
+
+    /* Step 2: Only start counting from the beginning of a sequence */
+    for (int i = 0; i < numsSize; i++) {
+        int current = nums[i];
+
+        /* If (current - 1) exists, 'current' is not the start of a sequence */
+        if (current != INT_MIN && contains_key(table, capacity, current - 1)) {
             continue;
         }
-        
-        // If current number is exactly 1 greater than the previous, extend the streak
-        if (nums[i] == nums[i - 1] + 1) {
-            currentStreak++;
-        } else {
-            // Streak is broken; save the best streak so far and reset
-            if (currentStreak > longest) {
-                longest = currentStreak;
-            }
-            currentStreak = 1;
+
+        int length = 1;
+        while (current != INT_MAX && contains_key(table, capacity, current + 1)) {
+            current += 1;
+            length += 1;
+        }
+
+        if (length > best) {
+            best = length;
         }
     }
 
-    // 4. Final check in case the longest streak ended at the last element
-    if (currentStreak > longest) {
-        longest = currentStreak;
-    }
-
-    return longest;
+    free(table);
+    return best;
 }
